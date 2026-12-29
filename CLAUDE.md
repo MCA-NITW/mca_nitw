@@ -12,7 +12,8 @@ and MongoDB API. Public org repo (`MCA-NITW/mca_nitw`), live at
 ```
 npm install
 npm run set-env      # client/ and server/ deps
-npm run seed         # writes sample alumni to the server/.env database: throwaway ones only
+npm run seed         # sample alumni into the database of server/.env:
+                     # a throwaway one only
 npm run dev          # client :3000, API :5000
 npm --prefix client run dev -- --mode demo     # client only, bundled data
 npm run format       # must leave no diff
