@@ -1,101 +1,40 @@
 # CLAUDE.md
 
-> This file stacks on top of the workspace root at `C:\Code\GitHub\`:
->
-> - Root [`CLAUDE.md`](../../CLAUDE.md) -- voice, rules, routing map, references, skills, slash commands, conventions.
-> - Root [`MEMORY.md`](../../MEMORY.md) -- live facts across repos.
-> - Root [`STATUS.md`](../../STATUS.md) -- live PR/CI/security dashboard.
-> - [`.claude/resources/`](../../.claude/resources/README.md) -- deep reference for collaboration, workflow, git, OSS, debugging, voice.
->
-> Read those first. The guidance below only adds **repo-specific context** -- it does not override anything in the root.
+> Stacks on the workspace root `CLAUDE.md`, which loads by itself. Only what the code does not show.
 
-## Project
+Web portal for the MCA department at NIT Warangal: a React client and an Express and MongoDB API. Public org repo (`MCA-NITW/mca_nitw`), live at https://mca-nitw.github.io/mca_nitw/ in demo mode.
 
-Official web portal for the MCA department at NIT Warangal: alumni network, student directory, study materials, placement cell, CR cell. Maintained under the [MCA-NITW org](https://github.com/MCA-NITW/mca_nitw).
-
-## Stack
-
-- **Language**: JavaScript (no TypeScript)
-- **Frontend**: React 19 on Vite 8 (moved off Create React App in 1.6.0), CSS
-  Modules, Bootstrap 5, `react-router` 8 (import from `react-router`, not
-  `react-router-dom`); MUI 9 is installed but unused
-- **Backend**: Express 5 (ESM), Mongoose 9, bcryptjs, jsonwebtoken,
-  cookie-parser, express-rate-limit
-- **Database**: MongoDB (Atlas or local)
-- **Package manager**: npm (org convention, package-lock.json committed)
-- **Deploy target**: GitHub Pages for the client via
-  `.github/workflows/pages.yml` (`BASE_PATH=/mca_nitw/`, router `basename` from
-  `import.meta.env.BASE_URL`, `404.html` SPA fallback). It builds in demo mode
-  unless the `VITE_API_URL` repo variable is set. `render.yaml` is a Render
-  blueprint for the API; nothing is deployed there yet
-
-## Run
+## Run and check
 
 ```
-npm install && npm run set-env    # root deps + client/ and server/ deps
-npm run seed                      # 10 sample alumni (+ demo@example.com if SEED_DEMO_PASSWORD)
-npm run dev                       # frontend :3000 + backend :5000 via concurrently
-cd client && npm run build        # production build (Vite, dist/)
-cd client && npx vite --mode demo # frontend only, bundled data, no backend
+npm install
+npm run set-env      # client/ and server/ deps
+npm run seed         # writes sample alumni to the server/.env database: throwaway ones only
+npm run dev          # client :3000, API :5000
+npm --prefix client run dev -- --mode demo     # client only, bundled data
+npm run format       # must leave no diff
+npm --prefix client run build
+npm --prefix client run build -- --mode demo   # the build Pages ships
 ```
 
-## Test
+There is no test suite (root `npm test` exits 1). CI runs the format check, a security scan, both client builds and `node --check` on the server files. To prove a server change, run it against a throwaway MongoDB and set `SEED_DEMO_PASSWORD` (8+ characters) in `server/.env` before `npm run seed` so `demo@example.com` exists (or sign up through `/api/auth/signup`), then call `/api/auth/login` and `/api/users` with a cookie jar.
 
-No test suite. Root `npm test` exits 1 by design. CI covers format check,
-security scan, client build (normal and `--mode demo`), and `node --check` on
-every server file. For a live server check, run it against a throwaway MongoDB
-(a cached `mongod` binary works), `npm run seed`, then curl
-`/api/auth/login` and `/api/users` with a cookie jar.
+## Not visible in the code
 
-## Entry points
-
-- `client/src/main.jsx` -- React root (loaded by `client/index.html`)
-- `client/src/App.jsx` -- router, session restore, member-route redirects
-- `client/src/lib/api.js` -- every fetch; swaps to `lib/demo.js` in demo mode
-- `server/server.js` -- loads `.env`, connects to Mongo, then listens
-- `server/app.js` -- Express app: CORS allowlist, JSON limit, routes, errors
-
-## Key files
-
-- `server/models/User.js` -- the only Mongoose schema (`passwordHash` is
-  `select: false` and stripped in `toJSON`)
-- `server/auth.js` -- JWT cookie helpers and `requireAuth`
-- `client/src/data/alumni.json` -- demo data and the seed source, one file
-- `client/scripts/screenshots.js` -- regenerates `docs/screenshots/*.webp`
-- `package.json` (root) -- orchestration scripts only; real deps live in `client/` and `server/`
-- `.github/workflows/ci.yml` -- calls org reusable workflows (`mca-nitw/.github`) for format + security
+- A push to `main` deploys the client to GitHub Pages. It builds in demo mode unless the repo variable `VITE_API_URL` is set, and it was not set on 2026-12-29.
+- `render.yaml` describes the API, but nothing is deployed there (`mca-nitw-api.onrender.com` answered 404 on 2026-12-29).
+- Changes reach `main` through a pull request. Read every check yourself before a merge.
 
 ## Gotchas
 
-- Server needs `.env` in `server/` with `CONNECTION_URL` and `JWT_SECRET`
-  (`PORT` defaults to 5000) or it exits. Never commit it.
-- `server.js` imports `dotenv/config` first on purpose: `app.js` and
-  `auth.js` read env at import time.
-- `overrides` blocks in root and server package.json pin transitive deps for
-  security alerts -- keep them when bumping deps. The client needs none since
-  the Vite move.
-- `RouterProvider` keeps the first router's state, so `App.jsx` keys it on a
-  session counter; without the key a swapped router with no loader renders
-  stale.
-- Cross-site cookies: Pages and a Render API are different sites, so the API
-  needs `COOKIE_SAMESITE=none` (HTTPS only) and Safari still drops it.
-- Never pass `useNewUrlParser`/`useUnifiedTopology` to `mongoose.connect`:
-  Mongoose 9 throws `MongoParseError` and the server never listens (fixed in
-  1.5.0).
-- `BASE_PATH=/mca_nitw/` in Git Bash gets rewritten to a Windows path; prefix
-  local builds with `MSYS_NO_PATHCONV=1`.
+- The server exits without `CONNECTION_URL` and `JWT_SECRET` in `server/.env`. Keep `dotenv/config` as the first import of `server.js`: `app.js` and `auth.js` read env when imported.
+- A Pages client with an API on another domain needs `COOKIE_SAMESITE=none`, and Safari still drops the cookie.
+- Do not pass `useNewUrlParser` or `useUnifiedTopology` to `mongoose.connect`: Mongoose 9 throws and the server never listens.
+- In Git Bash a local `BASE_PATH=/mca_nitw/` build gets the path rewritten to a Windows one: prefix it with `MSYS_NO_PATHCONV=1`.
+- MUI is installed but unused; pages use CSS Modules and Bootstrap.
 
-## Repo-specific rules
+## Rules here
 
-- Use npm here, not pnpm -- org repo with npm lockfiles.
-
-## Routes / Pages
-
-- `/` -- home landing
-- About, Alumni (+ per-alumnus detail), Students, StudyMaterial, PlacementCell, CRCell, Contact, Authentication, Fullprofile, Error -- one folder each under `client/src/pages/`
-
-## API routes
-
-- `GET /api/health` -- liveness
-- `POST /api/auth/signup|login|logout`, `GET /api/auth/me` -- cookie session
-- `GET /api/users?q=` -- alumni directory, `requireAuth`, max 100, no emails
+- npm, not pnpm (the exception to the global choice): an org repo with npm lockfiles.
+- Keep the `overrides` blocks in the root and `server/` `package.json` when bumping deps; they pin transitive packages for security alerts.
+- The profiles in `client/src/data/alumni.json` are made up, except the maintainer's. Add no real person's details.
