@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.1] - 2027-01-01
+
+- Remove the LinkedIn badge script from the client page. Its address answered
+  404 and no page used a badge
+- Replace the example API address in the README, which answered 404, with a
+  placeholder
+- CI and Pages workflows pin the GitHub actions to full commit SHAs
+
 ## [1.6.0] - 2026-10-18
 
 - Real accounts: `POST /api/auth/signup`, `/login`, `/logout` and

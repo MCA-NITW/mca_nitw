@@ -312,7 +312,7 @@ npm run og-image                  # public/og.png from public/logo.svg
    Only run it against a throwaway database. Signup is open and does not
    verify email, so "members only" means anyone who registers.
 4. In the GitHub repo, add a repository variable `VITE_API_URL` with the
-   Render URL (for example `https://mca-nitw-api.onrender.com`) and re-run the
+   Render URL (for example `https://your-service.onrender.com`) and re-run the
    Pages workflow. With the variable set, the site builds against the API
    instead of demo mode.
 
